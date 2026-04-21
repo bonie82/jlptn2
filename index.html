@@ -90,6 +90,42 @@
   }
   .start-btn:hover { opacity: 0.9; }
 
+  .level-label { font-size: 13px; color: var(--muted); margin-bottom: 10px; font-family: 'Space Mono', monospace; letter-spacing: 1px; }
+  .level-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .level-btn {
+    flex: 1; padding: 14px 8px; border-radius: 14px;
+    border: 2px solid var(--border); background: #f8faff;
+    cursor: pointer; text-align: center; transition: all 0.2s;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .level-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+  .level-btn .lv-icon { font-size: 28px; margin-bottom: 6px; }
+  .level-btn .lv-name { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+  .level-btn .lv-time { font-size: 18px; font-weight: 900; margin: 4px 0 2px; }
+  .level-btn .lv-desc { font-size: 10px; color: var(--muted); }
+  .level-btn.lv1 { border-color: #ef4444; }
+  .level-btn.lv1 .lv-name { color: #ef4444; }
+  .level-btn.lv1 .lv-time { color: #ef4444; }
+  .level-btn.lv2 { border-color: #f59e0b; }
+  .level-btn.lv2 .lv-name { color: #d97706; }
+  .level-btn.lv2 .lv-time { color: #d97706; }
+  .level-btn.lv3 { border-color: #10b981; }
+  .level-btn.lv3 .lv-name { color: #059669; }
+  .level-btn.lv3 .lv-time { color: #059669; }
+  .level-btn.active { transform: translateY(-2px); box-shadow: 0 4px 18px rgba(0,0,0,0.12); }
+  .level-btn.lv1.active { background: #fef2f2; }
+  .level-btn.lv2.active { background: #fffbeb; }
+  .level-btn.lv3.active { background: #ecfdf5; }
+
+  .level-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+    margin-left: 6px; vertical-align: middle;
+  }
+  .badge-lv1 { background: #fef2f2; color: #ef4444; border: 1px solid #fca5a5; }
+  .badge-lv2 { background: #fffbeb; color: #d97706; border: 1px solid #fcd34d; }
+  .badge-lv3 { background: #ecfdf5; color: #059669; border: 1px solid #6ee7b7; }
+
   /* PROGRESS */
   .progress-bar-wrap {
     background: var(--border); border-radius: 4px; height: 6px; margin-bottom: 8px; overflow: hidden;
@@ -240,12 +276,35 @@
   <div class="card" id="startScreen">
     <div class="start-inner">
       <div class="big-kanji">漢字</div>
-      <p>Ôn tập tất cả câu hỏi từ 2 bài kiểm tra.<br>Mỗi câu có <strong style="color:var(--gold)">10 giây</strong> để trả lời!</p>
+      <p>Ôn tập 29 câu từ 2 bài kiểm tra.<br>Chọn cấp độ phù hợp với bạn!</p>
       <div class="info-row">
         <div class="info-chip"><div class="ic-val">29</div><div class="ic-lbl">Questions</div></div>
-        <div class="info-chip"><div class="ic-val">10s</div><div class="ic-lbl">Per question</div></div>
         <div class="info-chip"><div class="ic-val">4</div><div class="ic-lbl">Choices</div></div>
+        <div class="info-chip"><div class="ic-val" id="chipTime">10s</div><div class="ic-lbl">Per Q</div></div>
       </div>
+
+      <div class="level-label">▸ CHỌN CẤP ĐỘ</div>
+      <div class="level-row">
+        <button class="level-btn lv1 active" onclick="selectLevel(1)">
+          <div class="lv-icon">🔥</div>
+          <div class="lv-name">CẤP 1</div>
+          <div class="lv-time">10s</div>
+          <div class="lv-desc">Khó nhất</div>
+        </button>
+        <button class="level-btn lv2" onclick="selectLevel(2)">
+          <div class="lv-icon">⚡</div>
+          <div class="lv-name">CẤP 2</div>
+          <div class="lv-time">15s</div>
+          <div class="lv-desc">Trung bình</div>
+        </button>
+        <button class="level-btn lv3" onclick="selectLevel(3)">
+          <div class="lv-icon">🌱</div>
+          <div class="lv-name">CẤP 3</div>
+          <div class="lv-time">30s</div>
+          <div class="lv-desc">Dễ thở</div>
+        </button>
+      </div>
+
       <button class="start-btn" onclick="startQuiz()">スタート →</button>
     </div>
   </div>
@@ -344,14 +403,24 @@ const allQuestions = [
   { q:"（元日）には着物を着る。",                                         k:"元日",   ans:"がんじつ",   opts:["げんじつ","がんじつ","げんにち","がんにち"],        wrong:true  },
 ];
 
-const TIMER_SEC = 10;
-const CIRCUMFERENCE = 2 * Math.PI * 20; // r=20
+const LEVEL_TIMES = { 1: 10, 2: 15, 3: 30 };
+const CIRCUMFERENCE = 2 * Math.PI * 20;
 
+let selectedLevel = 1;
+let TIMER_SEC = 10;
 let questions = [];
 let current = 0, correct = 0, wrong = 0, timeouts = 0;
 let answered = false;
 let timerInterval = null;
 let timeLeft = TIMER_SEC;
+
+function selectLevel(lv) {
+  selectedLevel = lv;
+  TIMER_SEC = LEVEL_TIMES[lv];
+  document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.level-btn.lv' + lv).classList.add('active');
+  document.getElementById('chipTime').textContent = TIMER_SEC + 's';
+}
 
 function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
 
@@ -428,11 +497,11 @@ function updateTimerUI(t) {
   bar.style.width = (pct * 100) + '%';
   num.textContent = t;
 
-  // Color shift: green → gold → red
+  // Color shift relative to time remaining percentage
   let color;
-  if (t > 6)      color = 'var(--green)';
-  else if (t > 3) color = 'var(--gold)';
-  else             color = 'var(--accent)';
+  if (pct > 0.6)      color = 'var(--green)';
+  else if (pct > 0.3) color = 'var(--gold)';
+  else                 color = 'var(--accent)';
 
   ring.style.stroke = color;
   bar.style.background = color;
@@ -508,8 +577,11 @@ function showResult() {
   else if (pct >= 60) { emoji='📖'; title='Good effort!';     sub='More practice needed!'; }
   else                { emoji='📚'; title='Keep studying!';   sub='Ôn lại nhé, bạn làm được!'; }
 
+  const lvNames = { 1:'🔥 CẤP 1 · 10s', 2:'⚡ CẤP 2 · 15s', 3:'🌱 CẤP 3 · 30s' };
+  const lvBadge = { 1:'badge-lv1', 2:'badge-lv2', 3:'badge-lv3' };
+
   document.getElementById('rEmoji').textContent = emoji;
-  document.getElementById('rTitle').textContent = title;
+  document.getElementById('rTitle').innerHTML   = title + ` <span class="level-badge ${lvBadge[selectedLevel]}">${lvNames[selectedLevel]}</span>`;
   document.getElementById('rSub').textContent   = sub;
   document.getElementById('rScore').textContent = `${correct}/${total}`;
   document.getElementById('rPct').textContent   = `${pct}%`;
@@ -517,7 +589,6 @@ function showResult() {
   const toEl = document.getElementById('rTimeout');
   if (timeouts > 0) {
     toEl.textContent = `⏰ Hết giờ: ${timeouts} câu`;
-    toEl.classList.remove('hidden');
   } else {
     toEl.textContent = '⚡ Không có câu nào hết giờ!';
   }
