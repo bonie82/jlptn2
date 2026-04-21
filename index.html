@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>漢字クイズ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #f0f4ff;
+    --card: #ffffff;
+    --accent: #e8335a;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --blue: #3b82f6;
+    --text: #1e1b4b;
+    --muted: #6b7280;
+    --border: #e0e7ff;
+    --purple: #7c3aed;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, #dbeafe 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, #ede9fe 0%, transparent 50%);
+  }
+
+  .container { width: 100%; max-width: 500px; }
+
+  .header { text-align: center; margin-bottom: 28px; }
+  .header .tag {
+    font-family: 'Space Mono', monospace; font-size: 11px;
+    letter-spacing: 4px; color: var(--accent); text-transform: uppercase; margin-bottom: 8px;
+  }
+  .header h1 { font-size: 28px; font-weight: 900; color: var(--text); }
+  .header h1 span { color: var(--purple); }
+
+  /* START */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px 24px;
+    position: relative; overflow: hidden;
+    box-shadow: 0 4px 24px rgba(99,102,241,0.08);
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--gold), var(--green));
+  }
+
+  .start-inner { text-align: center; }
+  .big-kanji {
+    font-size: 72px; font-weight: 900; color: var(--purple); line-height: 1; margin-bottom: 16px;
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+  @keyframes glow {
+    from { text-shadow: 0 0 20px rgba(245,158,11,0.3); }
+    to   { text-shadow: 0 0 40px rgba(245,158,11,0.6); }
+  }
+  .start-inner p { color: var(--muted); font-size: 14px; line-height: 1.8; margin-bottom: 6px; }
+  .info-row {
+    display: flex; gap: 10px; margin: 20px 0;
+  }
+  .info-chip {
+    flex: 1; background: #f5f3ff; border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 8px; text-align: center;
+  }
+  .info-chip .ic-val {
+    font-family: 'Space Mono', monospace; font-size: 20px;
+    font-weight: 700; color: var(--purple);
+  }
+  .info-chip .ic-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .start-btn {
+    width: 100%; padding: 18px;
+    background: linear-gradient(135deg, var(--purple), #6d28d9);
+    border: none; border-radius: 14px; color: white;
+    font-family: 'Space Mono', monospace; font-size: 14px;
+    font-weight: 700; letter-spacing: 2px; cursor: pointer;
+    text-transform: uppercase; transition: opacity 0.2s;
+  }
+  .start-btn:hover { opacity: 0.9; }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    background: var(--border); border-radius: 4px; height: 6px; margin-bottom: 8px; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold));
+    border-radius: 4px; transition: width 0.4s ease;
+  }
+  .progress-label {
+    font-family: 'Space Mono', monospace; font-size: 12px;
+    color: var(--muted); text-align: right; margin-bottom: 14px;
+  }
+
+  /* SCORE */
+  .score-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .score-pill {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; text-align: center;
+    box-shadow: 0 2px 8px rgba(99,102,241,0.06);
+  }
+  .score-pill .num { font-family: 'Space Mono', monospace; font-size: 20px; font-weight: 700; }
+  .score-pill .label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .score-pill.s-correct .num { color: var(--green); }
+  .score-pill.s-wrong   .num { color: var(--accent); }
+  .score-pill.s-left    .num { color: var(--gold); }
+
+  /* TIMER */
+  .timer-wrap {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+  }
+  .timer-ring-wrap { position: relative; width: 48px; height: 48px; flex-shrink: 0; }
+  .timer-ring-wrap svg { transform: rotate(-90deg); }
+  .timer-track { fill: none; stroke: var(--border); stroke-width: 4; }
+  .timer-fill  { fill: none; stroke-width: 4; stroke-linecap: round;
+    stroke-dasharray: 126; stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear, stroke 0.3s;
+  }
+  .timer-num {
+    position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace; font-size: 15px; font-weight: 700;
+  }
+  .timer-bar-wrap {
+    flex: 1; background: var(--border); border-radius: 4px; height: 8px; overflow: hidden;
+  }
+  .timer-bar {
+    height: 100%; border-radius: 4px;
+    transition: width 1s linear, background 0.3s;
+    background: var(--green);
+  }
+
+  /* QUESTION CARD */
+  .q-badge { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .q-num {
+    background: var(--accent); color: white;
+    font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 6px;
+  }
+  .q-set { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+  .q-status { font-size: 11px; padding: 2px 8px; border-radius: 6px; font-family: 'Space Mono', monospace; }
+  .was-wrong { background: rgba(255,77,109,0.15); color: var(--accent); }
+  .was-right { background: rgba(6,214,160,0.15); color: var(--green); }
+
+  .sentence { font-size: 18px; line-height: 1.8; margin-bottom: 4px; }
+  .kanji-hl  { color: var(--purple); font-weight: 700; font-size: 20px; }
+  .instruction { font-size: 11px; color: var(--muted); margin-bottom: 20px; font-family: 'Space Mono', monospace; }
+
+  /* OPTIONS */
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .option-btn {
+    background: #f8faff; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 14px 12px; color: var(--text); font-family: 'Noto Sans JP', sans-serif;
+    font-size: 16px; cursor: pointer; transition: all 0.15s ease;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--blue); background: #eff6ff; transform: translateY(-1px); }
+  .option-btn .opt-num { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); min-width: 16px; }
+  .option-btn.correct { border-color: var(--green); background: rgba(6,214,160,0.1); color: var(--green); }
+  .option-btn.wrong   { border-color: var(--accent); background: rgba(255,77,109,0.1); color: var(--accent); }
+  .option-btn.timeout { border-color: var(--gold);   background: rgba(255,209,102,0.08); color: var(--gold); }
+  .option-btn:disabled { cursor: default; }
+
+  /* FEEDBACK */
+  .feedback {
+    margin-top: 16px; padding: 13px 16px; border-radius: 12px;
+    font-size: 14px; line-height: 1.6; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.fb-correct { background: #d1fae5; border: 1px solid #6ee7b7; color: #065f46; }
+  .feedback.fb-wrong   { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+  .feedback.fb-timeout { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; }
+  .feedback strong { font-weight: 700; color: inherit; }
+
+  /* NEXT */
+  .next-btn {
+    width: 100%; margin-top: 14px; padding: 16px;
+    background: linear-gradient(135deg, var(--purple), #6d28d9);
+    border: none; border-radius: 12px; color: white;
+    font-family: 'Space Mono', monospace; font-size: 14px;
+    font-weight: 700; letter-spacing: 2px; cursor: pointer;
+    display: none; transition: opacity 0.2s; text-transform: uppercase;
+  }
+  .next-btn:hover { opacity: 0.9; }
+  .next-btn.show { display: block; }
+
+  /* RESULT */
+  .result-inner { text-align: center; padding: 8px 0; }
+  .result-emoji { font-size: 60px; margin-bottom: 14px; animation: bounce 0.6s ease; }
+  @keyframes bounce {
+    0% { transform: scale(0); } 60% { transform: scale(1.2); } 100% { transform: scale(1); }
+  }
+  .result-title { font-size: 26px; font-weight: 900; margin-bottom: 6px; }
+  .result-sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; font-family: 'Space Mono', monospace; }
+  .result-big { font-family: 'Space Mono', monospace; font-size: 52px; font-weight: 700; color: var(--purple); line-height: 1; margin-bottom: 2px; }
+  .result-lbl { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .result-pct { font-size: 22px; color: var(--accent); font-family: 'Space Mono', monospace; margin-bottom: 28px; }
+  .result-timeout-row {
+    background: #fef3c7; border: 1px solid #fcd34d;
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 24px;
+    font-size: 13px; color: #92400e; font-family: 'Space Mono', monospace;
+  }
+  .result-btns { display: flex; gap: 12px; }
+  .retry-btn {
+    flex: 1; background: linear-gradient(135deg, var(--purple), #6d28d9);
+    border: none; border-radius: 12px; padding: 16px; color: #fff;
+    font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700;
+    letter-spacing: 1px; cursor: pointer; text-transform: uppercase; transition: opacity 0.2s;
+  }
+  .retry-btn:hover { opacity: 0.85; }
+  .menu-btn {
+    flex: 1; background: var(--border); border: none; border-radius: 12px; padding: 16px;
+    color: var(--text); font-family: 'Space Mono', monospace; font-size: 13px;
+    font-weight: 700; letter-spacing: 1px; cursor: pointer; text-transform: uppercase; transition: opacity 0.2s;
+  }
+  .menu-btn:hover { opacity: 0.8; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="tag">JLPT N2 · 漢字読み方</div>
+    <h1>Kanji <span>Quiz</span></h1>
+  </div>
+
+  <!-- START -->
+  <div class="card" id="startScreen">
+    <div class="start-inner">
+      <div class="big-kanji">漢字</div>
+      <p>Ôn tập tất cả câu hỏi từ 2 bài kiểm tra.<br>Mỗi câu có <strong style="color:var(--gold)">10 giây</strong> để trả lời!</p>
+      <div class="info-row">
+        <div class="info-chip"><div class="ic-val">29</div><div class="ic-lbl">Questions</div></div>
+        <div class="info-chip"><div class="ic-val">10s</div><div class="ic-lbl">Per question</div></div>
+        <div class="info-chip"><div class="ic-val">4</div><div class="ic-lbl">Choices</div></div>
+      </div>
+      <button class="start-btn" onclick="startQuiz()">スタート →</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quizArea" class="hidden">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="progress-label" id="progressLabel"></div>
+
+    <div class="score-row">
+      <div class="score-pill s-correct"><div class="num" id="sCorrect">0</div><div class="label">Correct</div></div>
+      <div class="score-pill s-wrong">  <div class="num" id="sWrong">0</div>  <div class="label">Wrong</div></div>
+      <div class="score-pill s-left">   <div class="num" id="sLeft">29</div>  <div class="label">Left</div></div>
+    </div>
+
+    <!-- TIMER -->
+    <div class="timer-wrap">
+      <div class="timer-ring-wrap">
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle class="timer-track" cx="24" cy="24" r="20"/>
+          <circle class="timer-fill" id="timerRing" cx="24" cy="24" r="20"/>
+        </svg>
+        <div class="timer-num" id="timerNum">10</div>
+      </div>
+      <div class="timer-bar-wrap">
+        <div class="timer-bar" id="timerBar" style="width:100%"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="q-badge">
+        <span class="q-num" id="qNum">Q1</span>
+        <span class="q-set" id="qSet"></span>
+        <span class="q-status" id="qStatus"></span>
+      </div>
+      <div class="sentence" id="sentence"></div>
+      <div class="instruction">↑ 正しい読み方を選んでください</div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">NEXT →</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="card hidden" id="resultScreen">
+    <div class="result-inner">
+      <div class="result-emoji" id="rEmoji"></div>
+      <div class="result-title" id="rTitle"></div>
+      <div class="result-sub"   id="rSub"></div>
+      <div class="result-big"   id="rScore"></div>
+      <div class="result-lbl">correct answers</div>
+      <div class="result-pct"   id="rPct"></div>
+      <div class="result-timeout-row" id="rTimeout"></div>
+      <div class="result-btns">
+        <button class="retry-btn" onclick="restartQuiz()">RETRY →</button>
+        <button class="menu-btn"  onclick="goMenu()">MENU</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const allQuestions = [
+  // 29 câu duy nhất (đã bỏ trùng)
+  { q:"アメリカで活躍する日本人の野球選手に、今（世間）が注目している。", k:"世間",   ans:"せけん",    opts:["せけん","せげん","せかん","よかん"],             wrong:false },
+  { q:"とてもきれいな花嫁（衣装）だった。",                              k:"衣装",   ans:"いしょう",   opts:["いそう","えしょう","いしょう","えそう"],          wrong:false },
+  { q:"一年を前期と（後期）に分ける。",                                  k:"後期",   ans:"こうき",    opts:["ごき","こうき","ごうき","こき"],                 wrong:false },
+  { q:"流行という（現象）はなぜ起きるのだろう。",                         k:"現象",   ans:"げんしょう",  opts:["げんそう","げんぞう","げんしょう","げんじょう"],   wrong:false },
+  { q:"いつの日か必ず（努力）が実を結ぶ。",                              k:"努力",   ans:"どりょく",   opts:["どうりょく","とりょく","どりょく","とうりょく"],    wrong:true  },
+  { q:"わたしの趣味は（登山）です。",                                     k:"登山",   ans:"とざん",    opts:["とうざん","とうさん","とざん","とさん"],           wrong:true  },
+  { q:"今度の地震には（恐怖）を覚えた。",                                k:"恐怖",   ans:"きょうふ",   opts:["こうふ","こうふう","きょうふ","きょうふう"],        wrong:false },
+  { q:"自分の将来を（想像）してみた。",                                   k:"想像",   ans:"そうぞう",   opts:["そうぞう","そうしょう","そじょう","そうじょう"],     wrong:false },
+  { q:"彼女はどう見ても（身分）のある女性にはちがいない。",               k:"身分",   ans:"みぶん",    opts:["しんふん","しんぶん","みふん","みぶん"],           wrong:false },
+  { q:"（相互）の理解がなければ問題は解決しない。",                       k:"相互",   ans:"そうご",    opts:["そうご","そうごう","そご","そごう"],              wrong:false },
+  { q:"（高層）ビルの建築には高度な技術が必要だ。",                       k:"高層",   ans:"こうそう",   opts:["たかそう","こうそう","こうぞう","たかぞう"],        wrong:false },
+  { q:"（主婦）はなかなか忙しい。",                                       k:"主婦",   ans:"しゅふ",    opts:["しゅうふ","しゅふ","しゅうふう","しゅふう"],        wrong:false },
+  { q:"もっとも有効な（手段）を選ぶ。",                                   k:"手段",   ans:"しゅだん",   opts:["しゅだん","しゅうだん","しゅたん","しゅうたん"],     wrong:false },
+  { q:"公園で（少女）たちが遊んでいた。",                                 k:"少女",   ans:"しょうじょ",  opts:["しょうぞ","しょうじょ","しょじょ","しょじょう"],    wrong:false },
+  { q:"問題を早く（処理）しなければならない。",                           k:"処理",   ans:"しょり",    opts:["しょうり","そうり","しょり","そり"],              wrong:false },
+  { q:"自分で言ったことは（実行）するべきだ。",                           k:"実行",   ans:"じっこう",   opts:["じつこう","じっこう","じつぎょう","じっぎょう"],     wrong:true  },
+  { q:"マラソン大会の参加者を（募集）しています。",                        k:"募集",   ans:"ぼしゅう",   opts:["ほしゅう","ぼしゅう","ほうしゅ","ぼうしゅう"],      wrong:false },
+  { q:"（予防）接種を打ってもらった。",                                   k:"予防",   ans:"よぼう",    opts:["よほう","よほ","よぼ","よぼう"],                 wrong:false },
+  { q:"（手術）の後は順調に回復している。",                               k:"手術",   ans:"しゅじゅつ",  opts:["しゅじゅつ","すずつ","しゅうじゅつ","しょじゅつ"], wrong:false },
+  { q:"警察は犯人（逮捕）に全力をあげている。",                           k:"逮捕",   ans:"たいほ",    opts:["たいほう","たいぼ","たいほ","たいぼう"],           wrong:false },
+  { q:"（誤解）のないようにお願いします。",                               k:"誤解",   ans:"ごかい",    opts:["こうかい","こかい","ごうかい","ごかい"],           wrong:false },
+  { q:"商品は（倉庫）の中にあります。",                                   k:"倉庫",   ans:"そうこ",    opts:["そうご","そうこ","そうごう","そうこう"],           wrong:true  },
+  { q:"友人の（紹介）で彼女に会った。",                                   k:"紹介",   ans:"しょうかい",  opts:["しょうかい","しょかい","じょうかい","じょかい"],    wrong:false },
+  { q:"試合に負けて（悔しい）思いをした。",                               k:"悔しい", ans:"くやしい",   opts:["くやしい","くわしい","くるしい","かなしい"],        wrong:false },
+  // 17-DEC のみ (câu độc đáo)
+  { q:"洋子さんの（名字）は「田中」といいます。",                         k:"名字",   ans:"みょうじ",   opts:["めいじ","なじ","もうじ","みょうじ"],              wrong:true  },
+  { q:"だんだん（世紀）末が近づいてくる。",                               k:"世紀",   ans:"せいき",    opts:["せき","せいき","よき","ぜき"],                  wrong:true  },
+  { q:"いろいろとデザインを（工夫）してみる。",                           k:"工夫",   ans:"くふう",    opts:["こうふ","くうふ","こふう","くふう"],              wrong:true  },
+  { q:"あの店の前にはいつも（行列）ができている。",                        k:"行列",   ans:"ぎょうれつ",  opts:["こうれつ","ごうれつ","ぎょうれつ","きょうれつ"],   wrong:true  },
+  { q:"（元日）には着物を着る。",                                         k:"元日",   ans:"がんじつ",   opts:["げんじつ","がんじつ","げんにち","がんにち"],        wrong:true  },
+];
+
+const TIMER_SEC = 10;
+const CIRCUMFERENCE = 2 * Math.PI * 20; // r=20
+
+let questions = [];
+let current = 0, correct = 0, wrong = 0, timeouts = 0;
+let answered = false;
+let timerInterval = null;
+let timeLeft = TIMER_SEC;
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function startQuiz() {
+  questions = shuffle(allQuestions);
+  current = 0; correct = 0; wrong = 0; timeouts = 0;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('quizArea').classList.remove('hidden');
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false;
+  clearInterval(timerInterval);
+  timeLeft = TIMER_SEC;
+
+  const q = questions[current];
+  const total = questions.length;
+
+  document.getElementById('progressBar').style.width = ((current / total) * 100) + '%';
+  document.getElementById('progressLabel').textContent = `${current + 1} / ${total}`;
+  document.getElementById('sCorrect').textContent = correct;
+  document.getElementById('sWrong').textContent   = wrong;
+  document.getElementById('sLeft').textContent    = total - current;
+  document.getElementById('qNum').textContent     = `Q${current + 1}`;
+  document.getElementById('qSet').textContent     = q.set;
+
+  const statusEl = document.getElementById('qStatus');
+  statusEl.textContent  = q.wrong ? '✗ bạn sai câu này' : '✓ bạn đúng câu này';
+  statusEl.className    = 'q-status ' + (q.wrong ? 'was-wrong' : 'was-right');
+
+  document.getElementById('sentence').innerHTML = q.q.replace(
+    `（${q.k}）`, `<span class="kanji-hl">（${q.k}）</span>`
+  );
+
+  const opts = shuffle(q.opts);
+  const container = document.getElementById('options');
+  container.innerHTML = '';
+  opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="opt-num">${i+1}</span>${opt}`;
+    btn.onclick = () => selectAnswer(opt, btn, q);
+    container.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('nextBtn').className  = 'next-btn';
+
+  updateTimerUI(TIMER_SEC);
+  startTimer(q);
+}
+
+function startTimer(q) {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerUI(timeLeft);
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (!answered) timeoutQuestion(q);
+    }
+  }, 1000);
+}
+
+function updateTimerUI(t) {
+  const pct = t / TIMER_SEC;
+  const offset = CIRCUMFERENCE * (1 - pct);
+  const ring = document.getElementById('timerRing');
+  const bar  = document.getElementById('timerBar');
+  const num  = document.getElementById('timerNum');
+
+  ring.style.strokeDashoffset = offset;
+  bar.style.width = (pct * 100) + '%';
+  num.textContent = t;
+
+  // Color shift: green → gold → red
+  let color;
+  if (t > 6)      color = 'var(--green)';
+  else if (t > 3) color = 'var(--gold)';
+  else             color = 'var(--accent)';
+
+  ring.style.stroke = color;
+  bar.style.background = color;
+  num.style.color = color;
+}
+
+function selectAnswer(chosen, btn, q) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  revealAnswers(q, chosen);
+
+  const fb = document.getElementById('feedback');
+  if (chosen === q.ans) {
+    correct++;
+    btn.classList.add('correct');
+    fb.className = 'feedback fb-correct show';
+    fb.innerHTML = `<strong>✓ Correct!</strong> ${q.k} = <strong>${q.ans}</strong>`;
+  } else {
+    wrong++;
+    btn.classList.add('wrong');
+    fb.className = 'feedback fb-wrong show';
+    fb.innerHTML = `<strong>✗ Sai.</strong> Đáp án đúng là <strong>${q.ans}</strong>`;
+  }
+
+  document.getElementById('sCorrect').textContent = correct;
+  document.getElementById('sWrong').textContent   = wrong;
+  document.getElementById('nextBtn').className    = 'next-btn show';
+}
+
+function timeoutQuestion(q) {
+  answered = true;
+  timeouts++;
+  wrong++;
+
+  revealAnswers(q, null);
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback fb-timeout show';
+  fb.innerHTML = `<strong>⏰ Hết giờ!</strong> Đáp án đúng là <strong>${q.ans}</strong>`;
+
+  document.getElementById('sWrong').textContent = wrong;
+  document.getElementById('nextBtn').className  = 'next-btn show';
+}
+
+function revealAnswers(q, chosen) {
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.disabled = true;
+    const txt = b.textContent.trim().substring(1).trim();
+    if (txt === q.ans) b.classList.add('correct');
+  });
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) showResult();
+  else loadQuestion();
+}
+
+function showResult() {
+  clearInterval(timerInterval);
+  document.getElementById('quizArea').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+
+  const total = questions.length;
+  const pct   = Math.round((correct / total) * 100);
+
+  let emoji, title, sub;
+  if (pct === 100)    { emoji='🏆'; title='完璧！ Perfect!';  sub='All correct — すごい！'; }
+  else if (pct >= 90) { emoji='🎉'; title='Excellent!';       sub='Almost perfect!'; }
+  else if (pct >= 75) { emoji='💪'; title='Great job!';       sub='Keep it up!'; }
+  else if (pct >= 60) { emoji='📖'; title='Good effort!';     sub='More practice needed!'; }
+  else                { emoji='📚'; title='Keep studying!';   sub='Ôn lại nhé, bạn làm được!'; }
+
+  document.getElementById('rEmoji').textContent = emoji;
+  document.getElementById('rTitle').textContent = title;
+  document.getElementById('rSub').textContent   = sub;
+  document.getElementById('rScore').textContent = `${correct}/${total}`;
+  document.getElementById('rPct').textContent   = `${pct}%`;
+
+  const toEl = document.getElementById('rTimeout');
+  if (timeouts > 0) {
+    toEl.textContent = `⏰ Hết giờ: ${timeouts} câu`;
+    toEl.classList.remove('hidden');
+  } else {
+    toEl.textContent = '⚡ Không có câu nào hết giờ!';
+  }
+}
+
+function restartQuiz() {
+  document.getElementById('resultScreen').classList.add('hidden');
+  questions = shuffle(allQuestions);
+  current = 0; correct = 0; wrong = 0; timeouts = 0;
+  document.getElementById('quizArea').classList.remove('hidden');
+  loadQuestion();
+}
+
+function goMenu() {
+  clearInterval(timerInterval);
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
